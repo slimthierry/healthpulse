@@ -1,0 +1,23 @@
+{
+  "name": "@healthpulse/ui",
+  "version": "0.1.0",
+  "description": "Shared UI components for HealthPulse",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@healthpulse/types": "workspace:*",
+    "@healthpulse/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "typescript": "^5.5.0"
+  }
+}

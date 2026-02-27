@@ -1,0 +1,123 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: healthpulse_db
+    environment:
+      POSTGRES_DB: healthpulse
+      POSTGRES_USER: healthpulse_user
+      POSTGRES_PASSWORD: healthpulse_pass
+    ports:
+      - "25432:5432"
+    volumes:
+      - healthpulse_postgres_data:/var/lib/postgresql/data
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthpulse_user -d healthpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: healthpulse_redis
+    ports:
+      - "26379:6379"
+    volumes:
+      - healthpulse_redis_data:/data
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: healthpulse_api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://healthpulse_user:healthpulse_pass@db:5432/healthpulse
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "28000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: healthpulse_celery_worker
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://healthpulse_user:healthpulse_pass@db:5432/healthpulse
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+    command: celery -A app.celery_app worker --loglevel=info --concurrency=2
+
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: healthpulse_celery_beat
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://healthpulse_user:healthpulse_pass@db:5432/healthpulse
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+    command: celery -A app.celery_app beat --loglevel=info
+
+  adminer:
+    image: adminer:latest
+    container_name: healthpulse_adminer
+    ports:
+      - "28080:8080"
+    depends_on:
+      - db
+    networks:
+      - healthpulse_network
+    restart: unless-stopped
+
+volumes:
+  healthpulse_postgres_data:
+  healthpulse_redis_data:
+
+networks:
+  healthpulse_network:
+    driver: bridge

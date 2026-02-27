@@ -1,0 +1,13 @@
+export { apiClient, configureAuth } from './client';
+export { authApi } from './endpoints/auth';
+export { dashboardApi } from './endpoints/dashboard';
+export { healthApi } from './endpoints/health';
+export { predictionsApi } from './endpoints/predictions';
+export { recommendationsApi } from './endpoints/recommendations';
+export { notificationsApi } from './endpoints/notifications';
+export { useDashboard, useHealthScore } from './hooks/useDashboard';
+export { useMetricTimeSeries, useLatestMetric } from './hooks/useHealthMetrics';
+export { usePredictions, useLatestPrediction } from './hooks/usePredictions';
+export { useRecommendations, useLogAdherence, useDismissRecommendation } from './hooks/useRecommendations';
+export { useNotifications, useUnreadCount } from './hooks/useNotifications';
+export { useLogin, useRegister, useCurrentUser } from './hooks/useAuth';
